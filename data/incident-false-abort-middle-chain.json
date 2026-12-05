@@ -1,0 +1,212 @@
+{
+  "meta": {
+    "name": "incident-false-abort-middle-chain",
+    "description": "中间 update 的事务被错误标记为 aborted，旧快照与新事务引用不同后继；vacuum 据此回收了仍可达版本。场景同时包含断链、重复版本、HOT 更新与旧 undo 晚到。所有页面与事务均为模拟。",
+    "simulated": true,
+    "nowSeq": 50,
+    "eventCount": 24,
+    "rowOrder": ["acct:10", "acct:11", "acct:7", "acct:8", "acct:9"]
+  },
+  "tuples": [
+    {
+      "id": "r7-v0",
+      "loc": "pa:1",
+      "rowKey": "acct:7",
+      "rel": "accounts",
+      "xmin": 100,
+      "xmax": 140,
+      "nextLoc": "pa:2",
+      "hotOnly": false,
+      "payload": { "account": 7, "balance": 100 }
+    },
+    {
+      "id": "r7-v1",
+      "loc": "pa:2",
+      "rowKey": "acct:7",
+      "rel": "accounts",
+      "xmin": 140,
+      "xmax": 150,
+      "nextLoc": "pb:1",
+      "hotOnly": true,
+      "payload": { "account": 7, "balance": 200 }
+    },
+    {
+      "id": "r7-v2",
+      "loc": "pb:1",
+      "rowKey": "acct:7",
+      "rel": "accounts",
+      "xmin": 150,
+      "xmax": 0,
+      "nextLoc": "pb:1",
+      "hotOnly": false,
+      "payload": { "account": 7, "balance": 300 }
+    },
+    {
+      "id": "r8-w0",
+      "loc": "pa:3",
+      "rowKey": "acct:8",
+      "rel": "accounts",
+      "xmin": 110,
+      "xmax": 0,
+      "nextLoc": null,
+      "hotOnly": false,
+      "payload": { "account": 8, "balance": 80 }
+    },
+    {
+      "id": "r8-w1",
+      "loc": "pc:1",
+      "rowKey": "acct:8",
+      "rel": "accounts",
+      "xmin": 160,
+      "xmax": 0,
+      "nextLoc": "pc:1",
+      "hotOnly": false,
+      "payload": { "account": 8, "balance": 80 }
+    },
+    {
+      "id": "r10-q0",
+      "loc": "pe:1",
+      "rowKey": "acct:10",
+      "rel": "accounts",
+      "xmin": 120,
+      "xmax": 130,
+      "nextLoc": "pe:2",
+      "hotOnly": false,
+      "payload": { "account": 10, "balance": 1 }
+    },
+    {
+      "id": "r10-q1",
+      "loc": "pe:2",
+      "rowKey": "acct:10",
+      "rel": "accounts",
+      "xmin": 130,
+      "xmax": 0,
+      "nextLoc": "pe:2",
+      "hotOnly": true,
+      "payload": { "account": 10, "balance": 2 }
+    },
+    {
+      "id": "r9-z0",
+      "loc": "pd:1",
+      "rowKey": "acct:9",
+      "rel": "widgets",
+      "xmin": 300,
+      "xmax": 310,
+      "nextLoc": "pd:2",
+      "hotOnly": false,
+      "payload": { "sku": 9, "stock": 1 }
+    },
+    {
+      "id": "r9-z1",
+      "loc": "pd:2",
+      "rowKey": "acct:9",
+      "rel": "widgets",
+      "xmin": 310,
+      "xmax": 0,
+      "nextLoc": "pd:2",
+      "hotOnly": true,
+      "payload": { "sku": 9, "stock": 2 }
+    },
+    {
+      "id": "r9-z1-dup",
+      "loc": "pf:2",
+      "rowKey": "acct:9",
+      "rel": "widgets",
+      "xmin": 310,
+      "xmax": 0,
+      "nextLoc": "pf:2",
+      "hotOnly": true,
+      "payload": { "sku": 9, "stock": 2 }
+    },
+    {
+      "id": "r11-m0",
+      "loc": "pg:1",
+      "rowKey": "acct:11",
+      "rel": "widgets",
+      "xmin": 400,
+      "xmax": 410,
+      "nextLoc": "pg:9",
+      "hotOnly": false,
+      "payload": { "sku": 11, "stock": 1 }
+    },
+    {
+      "id": "r11-m1",
+      "loc": "pg:2",
+      "rowKey": "acct:11",
+      "rel": "widgets",
+      "xmin": 410,
+      "xmax": 0,
+      "nextLoc": "pg:2",
+      "hotOnly": true,
+      "payload": { "sku": 11, "stock": 2 }
+    }
+  ],
+  "events": [
+    { "seq": 7, "type": "commit", "xid": 120 },
+    { "seq": 10, "type": "commit", "xid": 130 },
+    { "seq": 11, "type": "commit", "xid": 100 },
+    { "seq": 15, "type": "abort", "xid": 110, "note": "旧事务 T0 逻辑 abort" },
+    { "seq": 16, "type": "undo", "xid": 110, "deliveredAt": 48, "applied": false },
+    { "seq": 17, "type": "commit", "xid": 140, "note": "中间 update 事务 T2 真实提交" },
+    { "seq": 19, "type": "abort", "xid": 140, "marker": "false-abort-bit", "note": "缺陷路径错误写入的 aborted 标记（与 seq=17 commit 矛盾）" },
+    { "seq": 23, "type": "commit", "xid": 150 },
+    { "seq": 27, "type": "commit", "xid": 160 },
+    { "seq": 33, "type": "commit", "xid": 300 },
+    { "seq": 37, "type": "commit", "xid": 310 },
+    { "seq": 40, "type": "commit", "xid": 400 },
+    { "seq": 43, "type": "commit", "xid": 410 }
+  ],
+  "snapshots": [
+    {
+      "id": "S_old",
+      "atSeq": 14,
+      "xmin": 110,
+      "xmax": 141,
+      "xip": [110, 140],
+      "note": "事故前的长生命周期旧快照，一直存活到 vacuum 之后"
+    },
+    {
+      "id": "S_new",
+      "atSeq": 20,
+      "xmin": 150,
+      "xmax": 151,
+      "xip": [],
+      "note": "新事务 T3 在错误 abort 标记写入后取得的快照"
+    },
+    {
+      "id": "S_mid",
+      "atSeq": 22,
+      "xmin": 150,
+      "xmax": 151,
+      "xip": [150],
+      "note": "T3 已写入 v2 但尚未提交时的快照"
+    },
+    {
+      "id": "S_late",
+      "atSeq": 24,
+      "xmin": 151,
+      "xmax": 152,
+      "xip": [],
+      "note": "T3 提交后的新快照，应看到 v2"
+    },
+    {
+      "id": "S_edge",
+      "atSeq": 44,
+      "xmin": 411,
+      "xmax": 412,
+      "xip": [],
+      "note": "覆盖重复版本与断链行的分析快照"
+    }
+  ],
+  "vacuumEvents": [
+    {
+      "id": "V1",
+      "atSeq": 30,
+      "horizonNote": "horizon 由最老的 S_old 持有；故障管线按错误 abort 状态计算可达性",
+      "reclaimed": [
+        { "ref": "pa:2", "loc": "pa:2" },
+        { "ref": "pe:1", "loc": "pe:1" }
+      ]
+    }
+  ]
+}

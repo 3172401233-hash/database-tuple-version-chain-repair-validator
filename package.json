@@ -1,0 +1,18 @@
+{
+  "name": "tuple-version-chain-repair-validator",
+  "version": "1.0.0",
+  "description": "模拟 MVCC tuple 版本链/可见性/vacuum 回收校验与修复排序（所有页面与事务均为模拟数据）",
+  "type": "module",
+  "main": "lib/index.js",
+  "bin": {
+    "tv-chain-validator": "bin/validator.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "validate:incident": "node bin/validator.js data/incident-false-abort-middle-chain.json"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "license": "MIT"
+}
